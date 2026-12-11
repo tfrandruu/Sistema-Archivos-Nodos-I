@@ -1,0 +1,34 @@
+# 1. Compilar
+make
+
+# 2. Formatear un disco virtual de 8 MB
+./vfs formatear sistema.vfs 8 -f
+
+# 3. Generar archivo de prueba grande (> 500 KB para activar indirecto doble)
+dd if=/dev/urandom of=prueba_grande.bin bs=1024 count=600
+
+# Archivo pequeño (5 KB -> usa solo apuntadores directos)
+dd if=/dev/urandom of=prueba_chica.bin bs=1024 count=5
+
+# Archivo mediano (50 KB -> activa el apuntador indirecto simple)
+dd if=/dev/urandom of=prueba_mediana.bin bs=1024 count=50
+
+# 4. Copiar al VFS, listar, extraer y verificar integridad con sha256sum
+./vfs copiar rv sistema.vfs prueba_chica.bin chica.bin
+./vfs copiar rv sistema.vfs prueba_mediana.bin mediana.bin
+./vfs copiar rv sistema.vfs prueba_grande.bin grande.bin
+
+./vfs listar sistema.vfs
+./vfs copiar vr sistema.vfs chica.bin rec_chica.bin
+./vfs copiar vr sistema.vfs mediana.bin rec_mediana.bin
+./vfs copiar vr sistema.vfs grande.bin rec_grande.bin
+
+sha256sum prueba_chica.bin rec_chica.bin prueba_mediana.bin rec_mediana.bin prueba_grande.bin rec_grande.bin
+
+# 5. Borrar y comprobar que los bloques regresan al total inicial
+./vfs borrar sistema.vfs grande.bin
+./vfs borrar sistema.vfs mediana.bin
+./vfs borrar sistema.vfs chica.bin
+
+
+./vfs listar sistema.vfs
